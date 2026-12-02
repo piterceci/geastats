@@ -596,9 +596,9 @@ function liveRegistro(g){const nd=(S.evAll||[]).filter(e=>e.del).length;return `
 /* ---------- scrittura eventi ---------- */
 function baseEv(){const g=S.game;const q=g.q||1;const clk=Math.round(curClock(g));
   return{ts:Date.now(),q,clk,gt:gtOf(q,clk),lnN:g.lnN||[],lnA:g.lnA||[],defN:g.defN||'',defA:g.defA||''}}
-async function addEv(e){const id=store.id();e={...e,dev:DEV,by:POST[S.post]?S.post:'',who:S.email||''};try{await store.set('games/'+S.gameId+'/ev/'+id,e)}catch(x){toast('Evento non salvato: '+(x.code||'errore'))}}
+async function addEv(e){const id=store.id();if(S.game&&(S.game.status||'programmata')!=='in corso'&&S.gameId===S.game.id&&!(S.game.status==='finita'&&(S.game.q||1)<5))patchGame({status:'in corso'});e={...e,dev:DEV,by:POST[S.post]?S.post:'',who:S.email||''};try{await store.set('games/'+S.gameId+'/ev/'+id,e)}catch(x){toast('Evento non salvato: '+(x.code||'errore'))}}
 async function patchGame(d){try{await store.update('games/'+S.gameId,d)}catch(x){toast('Modifica non salvata: '+(x.code||'errore'))}}
-function clockStop(){const g=S.game;if(!g||!g.run)return;patchGame({clk:Math.round(curClock(g)),run:null})}
+function clockStop(){const g=S.game;if(!g||!g.run)return;const c=Math.round(curClock(g));patchGame({clk:c,run:null,...(c<=0&&(g.q||1)>=4?{status:'finita'}:{})})}
 
 /* ---------- foglio (pannello a comparsa) ---------- */
 function renderSheet(){
@@ -726,7 +726,7 @@ function timeline(g,evs,team){
   let on=new Set(),last=0;const iv={},lu=[];
   const close=t=>{if(t>last){on.forEach(p=>(iv[p]=iv[p]||[]).push([last,t]));if(on.size)lu.push({k:[...on].sort().join('|'),a:last,b:t})}last=Math.max(last,t)};
   subs.forEach(s=>{close(s.gt);(s.out||[]).forEach(p=>on.delete(p));(s.in||[]).forEach(p=>on.add(p))});
-  let end;if(g.id===S.gameId&&g.status!=='finita')end=gtOf(g.q||1,curClock(g));else{let mq=g.q||1;evs.forEach(e=>{if(e.q>mq)mq=e.q});end=gtOf(mq,0)}
+  let end;const evMax=evs.reduce((m,e)=>Math.max(m,+e.gt||0),0);if(g.id===S.gameId&&g.status!=='finita')end=Math.max(gtOf(g.q||1,curClock(g)),evMax);else{let mq=g.q||1;evs.forEach(e=>{if(e.q>mq)mq=e.q});end=gtOf(mq,0)}
   close(end);return{iv,lu};
 }
 const overlap=(x,y,a,b)=>Math.max(0,Math.min(y,b)-Math.max(x,a));
