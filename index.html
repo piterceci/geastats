@@ -523,7 +523,7 @@ function viewLive(){
 function liveTiri(g){
   const sh=t=>S.ev.filter(e=>e.k==='shot'&&e.team===t&&e.q===(g.q||1));
   if(S.post==='att'||S.post==='dif'){const t=S.post==='att'?'N':'A';return `<div class="panel" style="border-color:${t==='N'?'#2a4a80':'var(--miss)'};max-width:760px;margin:0 auto"><h3 style="margin-top:0">${t==='N'?'Attacco: tiri nostri':'Difesa: tiri avversari'}</h3>${courtSVG({dots:sh(t),tap:t})}</div>
-  <div style="margin-top:.6rem">${t==='N'?actPanel(g,'N')+actPanel(g,'A'):actPanel(g,'A')+actPanel(g,'N')}</div>
+  <div style="margin-top:.6rem">${actPanel(g,t)}</div>
   <div class="panel" style="margin-top:.6rem"><h3>I miei ultimi eventi</h3>${logList(S.ev.filter(e=>e.dev===DEV).slice(-6).reverse(),g)}</div>`}
   return `<div class="row noprint" style="justify-content:center;margin-bottom:.4rem"><button class="btn ghost" data-a="flip">⇄ Cambio campo</button><span class="muted small">Ora attacchiamo verso ${isFlip()?'destra':'sinistra'}</span></div>
   <div class="panel" style="padding:.5rem">${fullCourtSVG(sh('N'),sh('A'))}</div>
@@ -558,7 +558,7 @@ function liveCambi(g){
   const mmPanel=`<div class="panel"><h3>Marcature (difesa a uomo)</h3><p class="muted small">Per ogni nostro giocatore in campo scegli l'avversario che marca. Quando registri un tiro di quell'avversario, il difensore è già selezionato.</p>
   ${!(g.lnN||[]).length?'<p class="warn">Imposta prima il nostro quintetto.</p>':!opp.length?'<p class="warn">Aggiungi i numeri avversari (riquadro Avversari qui sotto).</p>':(g.lnN||[]).slice().sort((a,b)=>numOf('N',a)-numOf('N',b)).map(pid=>`<div class="row" style="margin:.3rem 0"><span style="min-width:9rem;font-weight:600">${esc(pShort(pid))}</span><span class="muted">marca</span><select data-mmour="${pid}" class="grow"><option value="">–</option>${opp.map(n=>`<option value="${esc(n)}" ${inv[pid]===n?'selected':''}>${esc(oName(g,n))}${(g.lnA||[]).includes(n)?'':' (in panchina)'}</option>`).join('')}</select></div>`).join('')}</div>`;
   if(S.post==='dif')return mmPanel+part('A');
-  return `<div class="layout2">${part('N')}${part('A')}</div>`+mmPanel;
+  return `<div class="cols2">${part('N')}${part('A')}</div>`+mmPanel;
 }
 function evDesc(e,g){
   const who=!e.p?'(tiratore non indicato)':e.team==='N'?pShort(e.p):oName(g,e.p);
