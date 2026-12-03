@@ -216,6 +216,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .acts button.a-tec{background:#5a2d82!important}
 .postrow .pst-az{background:#2e9d6a!important;color:#fff!important;border-color:#2e9d6a!important}
 .postrow .pst-cambi{background:#6b7385!important;color:#fff!important;border-color:#6b7385!important}
+.a-tecb{background:#5a2d82;color:#fff;min-height:44px;font-size:.9rem}
 @media print{.top,.noprint{display:none!important}body{background:#fff}.panel{border:0;break-inside:avoid}body.print-report .layout2{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -542,6 +543,7 @@ function actPanel(g,t){const on=(t==='N'?(g.lnN||[]):(g.lnA||[])).slice().sort((
   return `<div class="panel" ${t==='A'?'style="border-color:var(--miss)"':''}><div class="row" style="margin-bottom:.4rem"><h3 class="grow" style="margin:0">${t==='N'?esc(S.settings.team||'Noi'):'Avversari'}</h3><button class="chip ${sb?'on':''}" data-a="bench" data-v="${t}">Panchina</button></div>
   ${on.length?on.map(row).join(''):'<div class="empty">Nessun quintetto in campo. Usa la panchina o imposta i quintetti.</div>'}
   ${sb&&bench.length?'<h3>Panchina</h3>'+bench.map(row).join(''):''}
+  ${(()=>{const c=S.ev.filter(e=>e.k==='tc'&&e.team===t);const nc=c.filter(e=>e.by2==='coach').length,nb=c.length-nc;return `<div class="small muted" style="margin-top:.6rem">Tecnici fuori dal campo${c.length?`: allenatore ${nc}, panchina ${nb}`:''}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.3rem"><button class="btn a-tecb" data-a="tecStaff" data-t="${t}" data-v="coach">F. tec allenatore</button><button class="btn a-tecb" data-a="tecStaff" data-t="${t}" data-v="bench">F. tec panchina</button></div>${nc>=2||c.length>=3?`<div class="warn" style="margin-top:.4rem">Allenatore: ${nc} tecnici personali e ${nb} di panchina. Verifica l'espulsione con gli arbitri.</div>`:''}`})()}
   ${t==='A'&&!all.length?'<div class="warn">Aggiungi i numeri avversari in Cambi e difese.</div>':''}</div>`;
 }
 function liveCambi(g){
@@ -561,6 +563,7 @@ function liveCambi(g){
   return `<div class="cols2">${part('N')}${part('A')}</div>`+mmPanel;
 }
 function evDesc(e,g){
+  if(e.k==='tc')return (e.team==='N'?esc(S.settings.team||'Noi'):'Avversari')+': fallo tecnico '+(e.by2==='coach'?'all\'allenatore':'alla panchina');
   const who=!e.p?'(tiratore non indicato)':e.team==='N'?pShort(e.p):oName(g,e.p);
   if(e.k==='shot'){let s=`${who} ${e.three?'3':'2'}pt ${e.made==null?'esito non indicato':`<span class="${e.made?'okc':'koc'}">${e.made?'segnato':'sbagliato'}</span>`} · ${ZONES[e.zone]?ZONES[e.zone][0]:''}`;
     if(e.orig)s+=' · '+ORIG[e.orig];if(e.sch)s+=' ('+esc(e.sch)+')';if(e.ast)s+=' · assist '+(e.team==='N'?esc(pShort(e.ast)):esc(oName(g,e.ast)));
@@ -1079,6 +1082,7 @@ document.addEventListener('click',async ev=>{
       if(f.orig==='rim'&&f.p)await addEv({...baseEv(),k:'ro',team:f.team,p:f.p,pts:0,auto:1});
       if(f.fs){if(f.p)await addEv({...baseEv(),k:'fs',team:f.team,p:f.p});if(f.dfd)await addEv({...baseEv(),k:'ff',team:f.team==='N'?'A':'N',p:f.dfd});}
       S.sheet=null;renderSheet();toast(f.fs?'Tiro e fallo salvati: ora registra i liberi in Azioni':'Tiro salvato');break}
+    case'tecStaff':{S.actTeam=b.dataset.t;await addEv({...baseEv(),k:'tc',team:b.dataset.t,p:'',pts:0,by2:v});toast(v==='coach'?'Tecnico all\'allenatore registrato':'Tecnico alla panchina registrato');break}
     case'ev':{let k=b.dataset.k;const p=b.dataset.p;S.actTeam=b.dataset.t;const tec=k==='tf';if(tec)k='ff';await addEv({...baseEv(),k,team:S.actTeam,p,pts:k==='ftm'?1:0,...(tec?{tec:true}:{})});
       if(k==='ff'){const n=S.ev.filter(e=>e.k==='ff'&&e.team===S.actTeam&&e.p===p).length+1;const tq=S.ev.filter(e=>e.k==='ff'&&!e.tec&&e.team===S.actTeam&&e.q===(g.q||1)).length+(tec?0:1);
         toast(n>=5?'5° fallo: '+(S.actTeam==='N'?pShort(p):oName(g,p))+' esce':n===4?'Attenzione: 4° fallo per '+(S.actTeam==='N'?pShort(p):oName(g,p)):tq===4?'4 falli di squadra: dal prossimo bonus':(tec?'Fallo tecnico registrato':'Fallo registrato'))}else toast('Registrato');break}
